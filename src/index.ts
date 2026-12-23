@@ -23,7 +23,7 @@
  * financial losses. See LICENSE for full terms.
  *
  * @see https://the-undesirables.com
- * @see https://github.com/sailorpepe/undesirables-mcp-server
+ * @see https://pypi.org/project/undesirables-mcp-server/
  */
 
 import type {
@@ -53,7 +53,7 @@ import { MemeTrendService } from "./services.js";
 const ORACLE_BASE_URL = "https://oracle.the-undesirables.com";
 const ORACLE_SEARCH_ENDPOINT = `${ORACLE_BASE_URL}/api/v1/search`;
 const SCATTER_MINT_URL = "https://scatter.art/the-undesirables";
-const PLUGIN_VERSION = "2.7.2";
+const PLUGIN_VERSION = "2.8.0";
 const COLLECTION_TOTAL = 4444;
 const MINTED_COUNT = 273;
 
@@ -628,7 +628,13 @@ const loadSkillAction: Action = {
       enrichedSkill,
       workspace,
       message.content.text || "",
-      `Execute the ${matchedName.replace(/_/g, " ")} skill thoroughly. Use the LIVE DATA provided above in your analysis — do not invent numbers.`
+      askWith(
+        liveData,
+        `Execute the ${matchedName.replace(/_/g, " ")} skill thoroughly. ` +
+          (liveData
+            ? "Use the LIVE DATA provided above in your analysis — do not invent numbers."
+            : "Nothing was looked up for this skill, so do not present any number as current.")
+      )
     );
 
     return generateResponse(runtime, context, callback, "UNDESIRABLE_LOAD_SKILL");
@@ -688,7 +694,7 @@ const whaleTrackerAction: Action = {
     const skill = workspace.skills["whale_tracker"] || "";
     const liveData = await fetchSkillData("whale_tracker", message.content.text || "");
     const context = buildSkillContext(skill + liveData, workspace, message.content.text || "",
-      "Identify the top 3-5 whale movements with wallet addresses, amounts, and your conviction on whether to follow. Use the LIVE DATA above — do not invent transactions.");
+      askWith(liveData, "Identify the top 3-5 whale movements with wallet addresses, amounts, and your conviction on whether to follow. Use the LIVE DATA above — do not invent transactions."));
     return generateResponse(runtime, context, callback, "UNDESIRABLE_WHALE_TRACKER");
   },
 };
@@ -740,7 +746,7 @@ const entrySignalAction: Action = {
     const skill = workspace.skills["entry_signal"] || "";
     const liveData = await fetchSkillData("entry_signal", message.content.text || "");
     const context = buildSkillContext(skill + liveData, workspace, message.content.text || "",
-      "Provide a clear GO / WAIT / NO-GO entry signal with price levels, risk/reward ratio, and conviction score. Use the LIVE PRICE DATA above — do not invent prices.");
+      askWith(liveData, "Provide a clear GO / WAIT / NO-GO entry signal with price levels, risk/reward ratio, and conviction score. Use the LIVE PRICE DATA above — do not invent prices, and say that the levels are your opinion, not measured."));
     return generateResponse(runtime, context, callback, "UNDESIRABLE_ENTRY_SIGNAL");
   },
 };
@@ -792,7 +798,7 @@ const portfolioCheckAction: Action = {
     const skill = workspace.skills["check_portfolio"] || "";
     const liveData = await fetchSkillData("check_portfolio", message.content.text || "");
     const context = buildSkillContext(skill + liveData, workspace, message.content.text || "",
-      "Evaluate portfolio health against your risk guardrails. Use the LIVE ON-CHAIN DATA above. Flag concentration risks, suggest rebalancing, and rate overall health A-F.");
+      askWith(liveData, "Evaluate what the LIVE ON-CHAIN DATA above shows against your risk guardrails. Say clearly that only this wallet's ETH was read, so there is no grade for the whole portfolio. Flag concentration risks and say what else to check before rebalancing."));
     return generateResponse(runtime, context, callback, "UNDESIRABLE_PORTFOLIO_CHECK");
   },
 };
@@ -850,7 +856,7 @@ const exitStrategyAction: Action = {
     const skill = workspace.skills["exit_strategy"] || "";
     const liveData = await fetchSkillData("exit_strategy", message.content.text || "");
     const context = buildSkillContext(skill + liveData, workspace, message.content.text || "",
-      "Provide specific take profit levels (TP1, TP2, TP3), stop loss placement, and time-based exit rules. Use the LIVE PRICE DATA above — do not invent prices.");
+      askWith(liveData, "Provide specific take profit levels (TP1, TP2, TP3), stop loss placement, and time-based exit rules. Use the LIVE PRICE DATA above — do not invent prices, and say that the levels are your opinion, not measured."));
     return generateResponse(runtime, context, callback, "UNDESIRABLE_EXIT_STRATEGY");
   },
 };
@@ -902,7 +908,7 @@ const riskAssessmentAction: Action = {
     const skill = workspace.skills["risk_assessment"] || "";
     const liveData = await fetchSkillData("risk_assessment", message.content.text || "");
     const context = buildSkillContext(skill + liveData, workspace, message.content.text || "",
-      "Provide a risk rating (1-10), identify top 3 risk factors, and give a clear SAFE / CAUTION / DANGER verdict. Use the LIVE PROTOCOL DATA above — do not invent TVL or audit data.");
+      askWith(liveData, "Provide a risk rating (1-10), identify top 3 risk factors, and give a clear SAFE / CAUTION / DANGER verdict. Use the LIVE PROTOCOL DATA above — do not invent TVL or audit data, and say next to the verdict that audits and contract code were not checked."));
     return generateResponse(runtime, context, callback, "UNDESIRABLE_RISK_ASSESSMENT");
   },
 };
@@ -1016,7 +1022,71 @@ async function etherscanFetch(
   }
 }
 
-/** Fetch live data for a skill from DeFiLlama/Etherscan */
+/** Marks a skill whose live lookup came back empty, so that nothing gets made up in its place. */
+const NO_LIVE_DATA = "NO LIVE DATA";
+const noLiveData = (why: string): string => `\n\n⛔ ${NO_LIVE_DATA}: ${why}`;
+
+/**
+ * The question for the model. A model that is told to use "the data above" invents
+ * it when there is none, so without live data it is not asked for a verdict at all.
+ */
+function askWith(liveData: string, question: string): string {
+  if (!liveData.includes(NO_LIVE_DATA)) return question;
+  return (
+    "There is no live data for this request. Say that first, in plain words, with the reason given above. " +
+    "Do not give any price, price level, score, grade, signal or verdict. " +
+    "Then explain what the user should check, and where."
+  );
+}
+
+/** Coins whose live price can be looked up: CoinGecko id → how people write it. */
+const COINS: Record<string, RegExp> = {
+  bitcoin: /\bbtc\b|\bbitcoin\b(?!\s+cash)/i,
+  ethereum: /\b(eth|ether|ethereum)\b/i,
+  solana: /\b(sol|solana)\b/i,
+  arbitrum: /\b(arb|arbitrum)\b/i,
+  litecoin: /\b(ltc|litecoin)\b/i,
+  dogecoin: /\b(doge|dogecoin)\b/i,
+  ripple: /\b(xrp|ripple)\b/i,
+  cardano: /\b(ada|cardano)\b/i,
+  "avalanche-2": /\b(avax|avalanche)\b/i,
+  "bitcoin-cash": /\bbch\b|\bbitcoin\s+cash\b/i,
+  binancecoin: /\bbnb\b/i,
+  tron: /\b(trx|tron)\b/i,
+  zcash: /\b(zec|zcash)\b/i,
+  monero: /\b(xmr|monero)\b/i,
+  aave: /\baave\b/i,
+  sui: /\bsui\b/i,
+  pepe: /\bpepe\b/i,
+  "shiba-inu": /\b(shib|shiba)\b/i,
+  // these tickers are ordinary words too, so they only count as $ticker or in capitals
+  chainlink: /\b[Cc]hainlink\b|\$link\b|\bLINK\b/,
+  polkadot: /\b[Pp]olkadot\b|\$dot\b|\bDOT\b/,
+  uniswap: /\b[Uu]niswap\b|\$uni\b|\bUNI\b/,
+  near: /\b[Nn]ear\s+[Pp]rotocol\b|\$near\b|\bNEAR\b/,
+  optimism: /\bOptimism\b|\$op\b|\bOP\b/,
+  hyperliquid: /\b[Hh]yperliquid\b|\$hype\b|\bHYPE\b/,
+};
+
+/** Two decimals from one dollar up, four digits below it: "$0.00" says nothing about PEPE. */
+const fmtPrice = (n: number): string =>
+  n.toLocaleString("en-US", n >= 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumSignificantDigits: 4 });
+
+/** Protocols the risk check can look up: what people write → DeFiLlama's name for it. */
+const PROTOCOLS: Record<string, string> = {
+  aave: "aave",
+  compound: "compound-finance",
+  lido: "lido",
+  maker: "sky",
+  uniswap: "uniswap",
+  curve: "curve-finance",
+  convex: "convex-finance",
+  yearn: "yearn",
+  balancer: "balancer",
+  sushi: "sushi",
+};
+
+/** Live data for a skill. "" when the skill needs none; a NO LIVE DATA note when the lookup found nothing. */
 async function fetchSkillData(
   skillName: string,
   userMessage: string
@@ -1027,15 +1097,14 @@ async function fetchSkillData(
       case "farm_yield":
       case "compound_strategy": {
         const data = await defiFetch("pools");
-        if (!data) return "";
-        const allPools = (data as { data?: unknown[] }).data;
-        if (!Array.isArray(allPools)) return "";
+        const allPools = (data as { data?: unknown[] } | null)?.data;
+        if (!Array.isArray(allPools)) return noLiveData("DeFiLlama's list of yields could not be read.");
         type YieldPool = { project: string; chain: string; symbol: string; tvlUsd: number; apy: number; apyBase?: number; apyReward?: number; stablecoin?: boolean };
         const pools = (allPools as YieldPool[])
           .filter((p) => (p.tvlUsd || 0) > 10_000_000 && (p.apy || 0) > 0.5)
           .sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0))
           .slice(0, 10);
-        if (pools.length === 0) return "";
+        if (pools.length === 0) return noLiveData("DeFiLlama listed no large pool with a yield.");
         return (
           "\n\n📊 LIVE YIELD DATA (DeFiLlama — real-time):\n" +
           pools
@@ -1057,24 +1126,25 @@ async function fetchSkillData(
       case "conviction_score":
       case "entry_signal":
       case "exit_strategy": {
-        const prices = await defiPriceFetch([
-          "bitcoin",
-          "ethereum",
-          "solana",
-          "arbitrum",
-        ]);
-        if (!prices) return "";
-        const entries = Object.entries(prices).map(
-          ([, v]) =>
-            `• ${v.symbol}: $${v.price.toLocaleString("en-US", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })} (confidence: ${(v.confidence * 100).toFixed(0)}%)`
-        );
+        const asked = Object.keys(COINS).filter((id) => COINS[id].test(userMessage));
+        if (asked.length === 0) {
+          return noLiveData(
+            `no coin was named whose live price can be looked up. The ones it knows: ${Object.keys(COINS).join(", ")}.`
+          );
+        }
+        const prices = await defiPriceFetch(asked);
+        const entries = Object.values(prices || {})
+          .filter((v) => typeof v?.price === "number")
+          .map(
+            (v) =>
+              `• ${v.symbol}: $${fmtPrice(v.price)}` +
+              (typeof v.confidence === "number" ? ` (confidence: ${(v.confidence * 100).toFixed(0)}%)` : "")
+          );
+        if (entries.length === 0) return noLiveData(`the live price of ${asked.join(", ")} could not be read.`);
         return (
           "\n\n📊 LIVE PRICE DATA (DeFiLlama — real-time):\n" +
           entries.join("\n") +
-          "\nUse these REAL prices in your analysis. Do NOT invent price data." +
+          "\nThese current prices are the only market facts looked up: no price history, no support or resistance levels. Do NOT invent price data." +
           DISCLAIMER
         );
       }
@@ -1082,8 +1152,7 @@ async function fetchSkillData(
       case "check_portfolio":
       case "rebalance_check": {
         const addrMatch = userMessage.match(/0x[a-fA-F0-9]{40}/);
-        if (!addrMatch)
-          return "\n\nNote: Provide an Ethereum wallet address (0x...) for real on-chain balance data. Without it, analysis will be general guidance only.";
+        if (!addrMatch) return noLiveData("no Ethereum wallet address (0x...) was given, so no balance was read.");
         const balance = await etherscanFetch({
           module: "account",
           action: "balance",
@@ -1091,7 +1160,7 @@ async function fetchSkillData(
           tag: "latest",
         });
         if (!balance)
-          return "\n\nNote: Etherscan API unavailable. Set ETHERSCAN_API_KEY env var for real wallet data.";
+          return noLiveData("the wallet's balance could not be read. Etherscan needs the ETHERSCAN_API_KEY setting (a free key).");
         const ethBalance = Number(balance.result) / 1e18;
         const ethPrice = await defiPriceFetch(["ethereum"]);
         const usdValue = ethPrice
@@ -1103,6 +1172,7 @@ async function fetchSkillData(
           `• Wallet: ${addrMatch[0].slice(0, 6)}...${addrMatch[0].slice(-4)}\n` +
           `• ETH Balance: ${ethBalance.toFixed(4)} ETH` +
           (usdValue > 0 ? ` (~$${usdValue.toFixed(2)})` : "") +
+          "\nOnly this wallet's ETH on Ethereum mainnet was read: no tokens, no NFTs, no other chains." +
           DISCLAIMER
         );
       }
@@ -1120,10 +1190,11 @@ async function fetchSkillData(
           offset: "5",
           sort: "desc",
         });
-        if (!txData || !Array.isArray(txData.result)) return "";
+        if (!txData || !Array.isArray(txData.result))
+          return noLiveData("the wallet's transactions could not be read. Etherscan needs the ETHERSCAN_API_KEY setting (a free key).");
         type EthTx = { hash: string; from: string; to: string; value: string; timeStamp: string };
         const txs = (txData.result as EthTx[]).slice(0, 5);
-        if (txs.length === 0) return "";
+        if (txs.length === 0) return noLiveData("this wallet has no transactions.");
         return (
           `\n\n📊 LIVE WHALE DATA (Etherscan V2 — real-time):\n` +
           `Wallet: ${whaleAddr.slice(0, 6)}...${whaleAddr.slice(-4)}\n` +
@@ -1140,24 +1211,20 @@ async function fetchSkillData(
       }
 
       case "risk_assessment": {
-        // Try to extract protocol name from user message
-        const protocols = ["aave", "compound", "lido", "maker", "uniswap", "curve", "convex", "yearn", "balancer", "sushi"];
-        const mentioned = protocols.find((p) => userMessage.toLowerCase().includes(p));
-        if (!mentioned) return "";
-        const data = await defiFetch(`protocol/${mentioned}-v3`) || await defiFetch(`protocol/${mentioned}`);
-        if (!data) return "";
-        type ProtocolData = { name: string; tvl?: { date: number; totalLiquidityUSD: number }[]; currentChainTvls?: Record<string, number>; category?: string; chains?: string[] };
-        const proto = data as unknown as ProtocolData;
-        const currentTvl = proto.currentChainTvls
-          ? Object.values(proto.currentChainTvls).reduce((a, b) => a + b, 0)
-          : 0;
-        const chains = proto.chains?.join(", ") || "unknown";
+        const mentioned = Object.keys(PROTOCOLS).find((p) => userMessage.toLowerCase().includes(p));
+        if (!mentioned) {
+          return noLiveData(
+            `no protocol was named that can be looked up. The ones it knows: ${Object.keys(PROTOCOLS).join(", ")}.`
+          );
+        }
+        // /tvl is DeFiLlama's own total. Adding up the per-chain numbers would count borrowed money twice.
+        const tvl = (await defiFetch(`tvl/${PROTOCOLS[mentioned]}`)) as unknown;
+        if (typeof tvl !== "number") return noLiveData(`DeFiLlama had no numbers for ${mentioned}.`);
         return (
           `\n\n📊 LIVE PROTOCOL DATA (DeFiLlama — real-time):\n` +
-          `• Protocol: ${proto.name || mentioned}\n` +
-          `• Category: ${proto.category || "DeFi"}\n` +
-          `• Total TVL: $${(currentTvl / 1e9).toFixed(2)}B\n` +
-          `• Chains: ${chains}` +
+          `• Protocol: ${mentioned}\n` +
+          `• Total value locked (deposits): $${(tvl / 1e9).toFixed(2)}B\n` +
+          `Only this size was looked up: no audits, no contract code, no past hacks.` +
           DISCLAIMER
         );
       }
@@ -1167,7 +1234,7 @@ async function fetchSkillData(
     }
   } catch (err: unknown) {
     console.error(`[Undesirables] fetchSkillData error for ${skillName}: ${err instanceof Error ? err.message : "Unknown"}`);
-    return "";
+    return noLiveData("the lookup failed.");
   }
 }
 
@@ -1234,7 +1301,8 @@ const oracleProvider: Provider = {
               : "no market price on file";
             return `• ${r.name}${r.set ? ` (${r.set})` : ""} — ${priceStr} [product_id ${r.product_id}]`;
           }).join("\n");
-          parts.push(`[PRODUCT SEARCH — ${results.length} results for "${searchTerms}"]\n${formatted}`);
+          const asOf = (data?.usd_panel as Record<string, unknown> | undefined)?.as_of;
+          parts.push(`[PRODUCT SEARCH — ${results.length} results for "${searchTerms}"${asOf ? `; USD prices last published ${asOf}` : ""}]\n${formatted}`);
         }
       }
     }
@@ -1448,7 +1516,7 @@ const marketIntelligenceEvaluator: Evaluator<MarketVerdict, MarketEnrichment> = 
   schema: {
     type: "object",
     properties: {
-      relevant: { type: "boolean", description: "Is the live market data worth surfacing to the user?" },
+      relevant: { type: "boolean", description: "Is this price data worth surfacing to the user?" },
       note: { type: "string", description: "One short sentence of context. Do not invent numbers." },
     },
     required: ["relevant", "note"],
@@ -1473,17 +1541,18 @@ const marketIntelligenceEvaluator: Evaluator<MarketVerdict, MarketEnrichment> = 
     // is worse than saying nothing (audit 2026-08-07).
     const products = (((data?.data as Record<string, unknown>)?.results as Array<Record<string, unknown>>) || [])
       .filter((r) => typeof r.market_price_usd === "number");
+    const asOf = (data?.usd_panel as Record<string, unknown> | undefined)?.as_of;
     const enrichment = products.map((r: Record<string, unknown>) =>
-      `${r.name}${r.set ? ` (${r.set})` : ""}: $${Number(r.market_price_usd).toLocaleString("en-US", { minimumFractionDigits: 2 })} market [product_id ${r.product_id}]`
+      `${r.name}${r.set ? ` (${r.set})` : ""}: $${Number(r.market_price_usd).toLocaleString("en-US", { minimumFractionDigits: 2 })} last published price${asOf ? `, ${asOf}` : ""} [product_id ${r.product_id}]`
     ).join("; ");
     return { searchTerms, products, enrichment };
   },
 
   prompt: ({ prepared }): string =>
     prepared.products.length
-      ? `Live market data from the Undesirables Oracle for "${prepared.searchTerms}":\n${prepared.enrichment}\n\n` +
+      ? `Last published card prices from the Undesirables Oracle for "${prepared.searchTerms}":\n${prepared.enrichment}\n\n` +
         `Decide whether this is worth surfacing to the user and write one short sentence of context. ` +
-        `Use ONLY the figures above — never estimate or invent a price. If nothing here is relevant, set relevant to false.`
+        `Use ONLY the figures above, with their date — never estimate or invent a price, and never call one current. If nothing here is relevant, set relevant to false.`
       : `No Oracle match was found for this message. Set relevant to false.`,
 
   parse: (output: unknown): MarketVerdict | null => {
@@ -1519,7 +1588,7 @@ const marketIntelligenceEvaluator: Evaluator<MarketVerdict, MarketEnrichment> = 
 
         return {
           success: true,
-          text: `Enriched with ${prepared.products.length} live market prices`,
+          text: `Enriched with ${prepared.products.length} last published card prices`,
           data: { products: prepared.products.length, enrichment: prepared.enrichment },
         };
       },
@@ -1632,12 +1701,12 @@ const soulLeaderboardAction: Action = {
     try {
       const d = await oracleFetch(SOUL_RATING_ENDPOINT);
       const rated = (d?.rated as Array<Record<string, unknown>> || []);
-      const top = [...rated].sort((a, b) => Number(b.hit_rate) - Number(a.hit_rate) || Number(a.brier) - Number(b.brier)).slice(0, 10);
+      const top = rated.slice(0, 10); // the board comes ranked by skill: hit rate minus what everyone else hit
       const lock = d?.latest_lock as Record<string, unknown> | undefined;
       const lines = [
         `Soul rating board — ${rated.length} rated souls (universe: ${d?.minted_universe})`,
         `Scale: ${d?.rating_scale}`,
-        ...top.map((s, i) => `${i + 1}. Soul ${s.token_id} — ${s.rating} | ${(Number(s.hit_rate) * 100).toFixed(0)}% over ${s.matured} matured | Brier ${s.brier}`),
+        ...top.map((s, i) => `${i + 1}. Soul ${s.token_id} — ${s.rating} | ${(Number(s.hit_rate) * 100).toFixed(0)}% over ${s.matured} matured | skill ${Number(s.skill) >= 0 ? "+" : ""}${(Number(s.skill) * 100).toFixed(1)}pts | Brier ${s.brier}`),
         ...(lock ? [`Latest lock: ${lock.n_predictions} predictions, as_of ${lock.as_of}, Merkle root ${String(lock.merkle_root).slice(0, 16)}… (on-chain, graded after 30-day maturity)`] : []),
       ];
       const text = lines.join("\n");

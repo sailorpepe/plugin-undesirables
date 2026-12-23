@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.8.0 — 2026-12-23
+
+No made-up signals.
+
+- Entry, exit and conviction skills look up the coin that was asked about (24 known). They used to get the
+  prices of BTC, ETH, SOL and ARB, whatever the question was.
+- When nothing could be looked up, the model is told so and is no longer asked for a signal, grade or verdict.
+- Risk check: total value locked now comes from DeFiLlama's own total. The old sum counted borrowed money on top
+  (Aave V3 showed $30B instead of $12.5B). Maker, Curve and Convex are found again.
+- Portfolio check says that only the wallet's ETH was read, and no longer grades the whole portfolio from it.
+- Card prices are called "last published" with their date, not live.
+- Soul leaderboard keeps the oracle's ranking by skill.
+
 ## 2.7.1 — 2026-09-12
 
 - README and package description: USD prices are frozen at 2026-09-07 (responses carry `usd_panel`); market snapshot / simulate / trending actions are suspended and answer `{"status":"suspended"}` without charging; product count 456K+.

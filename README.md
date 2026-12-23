@@ -15,7 +15,7 @@ Paste into any MCP client (Claude, Cursor, ChatGPT) — free card search & forec
 [![npm downloads](https://img.shields.io/npm/dw/plugin-undesirables.svg)](https://www.npmjs.org/package/plugin-undesirables)
 [![License: BUSL-1.1](https://img.shields.io/badge/License-BUSL--1.1-blue.svg)](LICENSE)
 [![ElizaOS](https://img.shields.io/badge/ElizaOS-v2_Compatible-purple.svg)](https://elizaos.ai)
-[![MCP Server](https://img.shields.io/badge/MCP_Server-35+_Tools-green.svg)](https://github.com/sailorpepe/undesirables-mcp-server)
+[![MCP Server](https://img.shields.io/badge/MCP_Server-35+_Tools-green.svg)](https://pypi.org/project/undesirables-mcp-server/)
 [![x402](https://img.shields.io/badge/x402-Oracle_API-orange.svg)](https://oracle.the-undesirables.com)
 
 > Personality-as-Code for ElizaOS agents. Live market data from 456K+ indexed products. Zero config required.
@@ -46,9 +46,9 @@ Paste into any MCP client (Claude, Cursor, ChatGPT) — free card search & forec
 Install the plugin, and your agent immediately gets:
 
 - **A working personality** — a demo soul loads automatically. NFT holders get their unique AI identity.
-- **Live market data** — real product prices from 456K+ indexed TCG products, DeFi yields from DeFiLlama, on-chain balances from Etherscan.
-- **16 live-data skills** — market analysis, portfolio checks, entry signals, exit strategies, risk assessment, yield farming, content creation, and more. All financial skills fetch real data.
-- **Passive market intelligence** — an evaluator that detects card/market topics and enriches the agent's context with live pricing data automatically.
+- **Market data** — 456K+ indexed TCG products with their last published price (USD prices are frozen at 2026-09-07 and carry that date), live coin prices and DeFi yields from DeFiLlama, on-chain balances from Etherscan.
+- **16 live-data skills** — market analysis, portfolio checks, entry signals, exit strategies, risk assessment, yield farming, content creation, and more. The financial skills look up real data, and say so plainly when there is none instead of giving a verdict.
+- **Passive market intelligence** — an evaluator that detects card/market topics and enriches the agent's context with last published card prices automatically.
 
 ---
 
@@ -69,14 +69,14 @@ The Undesirables ecosystem has three tiers. The plugin is the free entry point.
 │  ✓ NFT holder souls (unique personality + memory)        │
 ├──────────────────────────────────────────────────────────┤
 │  ORACLE API (oracle.the-undesirables.com)                │
-│  Paid — x402 micropayments, USDC on Base                 │
+│  Free right now: pay-per-call is paused                  │
 │                                                          │
-│  $0.10  AI card grading (PSA/Beckett via vision model)   │
-│  $0.015 Conformal risk forecast + card grades           │
-│  $0.05  NFT floor price oracle + forecast                │
-│  $0.05  Token price simulation (CoinGecko + Monte Carlo) │
-│  $1.00  Cross-platform prediction market arbitrage       │
-│  $0.25  Weather derivatives edge scanning                │
+│  Graded-card asking prices, with on-chain proofs         │
+│  Loan terms for graded cards                             │
+│  NFT floor price oracle + forecast                       │
+│  Token price history + forecast                          │
+│  Sports player forecasts                                 │
+│  Japanese dealer board, graded-slab census               │
 ├──────────────────────────────────────────────────────────┤
 │  MCP SERVER (pip install undesirables-mcp-server)        │
 │  Local — runs on your machine, 35+ tools                 │
@@ -87,7 +87,7 @@ The Undesirables ecosystem has three tiers. The plugin is the free entry point.
 └─────────────────────────────────────────────────────────┘
 ```
 
-The plugin provides free personality and data. The Oracle API provides paid computational intelligence. The MCP server provides local tool access. Each tier works independently.
+The plugin provides free personality and data. The Oracle API provides forecasts and on-chain proofs, also free right now. The MCP server provides local tool access. Each tier works independently.
 
 ---
 
@@ -150,7 +150,7 @@ Your agent gets a unique personality derived from your NFT's visual traits — B
 
 | Evaluator | What It Does |
 |-----------|-------------|
-| `UNDESIRABLE_MARKET_INTELLIGENCE` | Runs passively on every message. When the conversation touches TCG card topics, it auto-enriches the agent's context with live pricing from the Oracle API. The agent becomes market-aware without anyone explicitly asking. |
+| `UNDESIRABLE_MARKET_INTELLIGENCE` | Runs passively on every message. When the conversation touches TCG card topics, it auto-enriches the agent's context with last published prices from the Oracle API. The agent becomes market-aware without anyone explicitly asking. |
 
 ### Actions (9)
 
@@ -161,9 +161,9 @@ Your agent gets a unique personality derived from your NFT's visual traits — B
 | `UNDESIRABLE_MEME_MACHINE` | Content creation — meme concepts, brand voice, content calendars |
 | `UNDESIRABLE_LOAD_SKILL` | Routes user messages to the best-matching skill from the 16 available |
 | `UNDESIRABLE_WHALE_TRACKER` | Whale wallet movement analysis via live Etherscan data |
-| `UNDESIRABLE_ENTRY_SIGNAL` | Entry evaluation — GO / WAIT / NO-GO with live DeFiLlama prices |
+| `UNDESIRABLE_ENTRY_SIGNAL` | Entry evaluation — GO / WAIT / NO-GO with the live DeFiLlama price of the coin you name (24 known) |
 | `UNDESIRABLE_PORTFOLIO_CHECK` | Portfolio health via on-chain Etherscan balance data |
-| `UNDESIRABLE_EXIT_STRATEGY` | Exit planning — TP1/TP2/TP3 levels using live prices |
+| `UNDESIRABLE_EXIT_STRATEGY` | Exit planning — TP1/TP2/TP3 levels using the live price of the coin you name |
 | `UNDESIRABLE_RISK_ASSESSMENT` | Risk rating 1–10 using live DeFiLlama protocol TVL data |
 
 ### Skills (26)
@@ -268,14 +268,11 @@ Workspaces are keyed by `runtime.agentId`. Multiple Undesirable agents can run i
 
 ### Plugins & SDKs
 - **[plugin-undesirables](https://www.npmjs.com/package/plugin-undesirables)** — ElizaOS personality + market data (this package)
-- **[undesirables-mcp-server](https://pypi.org/project/undesirables-mcp-server/)** — 35+ tool MCP server ([GitHub](https://github.com/sailorpepe/undesirables-mcp-server) · [Glama](https://glama.ai/mcp/servers/sailorpepe/undesirables-mcp-server) · [Official MCP Registry](https://registry.modelcontextprotocol.io))
+- **[undesirables-mcp-server](https://pypi.org/project/undesirables-mcp-server/)** — 35+ tool MCP server ([Glama](https://glama.ai/mcp/servers/sailorpepe/undesirables-mcp-server) · [Official MCP Registry](https://registry.modelcontextprotocol.io))
 - **[tcg-oracle-tools](https://pypi.org/project/tcg-oracle-tools/)** — Python SDK for the Oracle API
 
 ### APIs
-- **[Oracle API](https://oracle.the-undesirables.com)** — x402 pay-per-request intelligence ([Swagger Docs](https://oracle.the-undesirables.com/docs))
-
-### Apps
-- **[TCG Oracle Desktop](https://github.com/sailorpepe/undesirables-desktop/releases)** — macOS, Linux, Windows installer with AI card grading UI
+- **[Oracle API](https://oracle.the-undesirables.com)** — prices, forecasts and proofs, free right now ([Swagger Docs](https://oracle.the-undesirables.com/docs))
 
 ### Data & Research
 - **[Dev.to Tutorial](https://dev.to/sailor_pepe_7920f552c5b9a/build-an-autonomous-pokemon-card-trading-agent-with-ai-grading-monte-carlo-pricing-2b86)** — Build guide
