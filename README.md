@@ -41,13 +41,13 @@ Paste into any MCP client (Claude, Cursor, ChatGPT) — free card search & forec
 
 ## What This Does
 
-`plugin-undesirables` gives any ElizaOS agent a structured personality, live market data from multiple free APIs, and 16 specialized skills — with zero configuration required.
+`plugin-undesirables` gives any ElizaOS agent a structured personality, live market data from multiple free APIs, and 26 skills — with zero configuration required.
 
 Install the plugin, and your agent immediately gets:
 
 - **A working personality** — a demo soul loads automatically. NFT holders get their unique AI identity.
 - **Market data** — 456K+ indexed TCG products with their last published price (USD prices are frozen at 2026-09-07 and carry that date), live coin prices and DeFi yields from DeFiLlama, on-chain balances from Etherscan.
-- **16 live-data skills** — market analysis, portfolio checks, entry signals, exit strategies, risk assessment, yield farming, content creation, and more. The financial skills look up real data, and say so plainly when there is none instead of giving a verdict.
+- **26 skills** — market analysis, portfolio checks, entry signals, exit strategies, risk assessment, yield farming, content creation, and more. Nine of them look up live data (DeFiLlama, Etherscan), and say so plainly when there is none instead of giving a verdict.
 - **Passive market intelligence** — an evaluator that detects card/market topics and enriches the agent's context with last published card prices automatically.
 
 ---
@@ -62,8 +62,8 @@ The Undesirables ecosystem has three tiers. The plugin is the free entry point.
 │  Free — no keys, no wallets, no payments                 │
 │                                                          │
 │  ✓ Demo soul (loads automatically, zero config)          │
-│  ✓ All 16 live-data skills (DeFiLlama + Etherscan)    │
-│  ✓ 9 personality-driven actions                          │
+│  ✓ 26 skills, 9 with live data (DeFiLlama + Etherscan)   │
+│  ✓ 11 actions                                            │
 │  ✓ Oracle data (search; USD prices frozen 2026-09-07)   │
 │  ✓ Passive market intelligence evaluator                 │
 │  ✓ NFT holder souls (unique personality + memory)        │
@@ -107,7 +107,7 @@ Add to your ElizaOS `character.json`:
 }
 ```
 
-That's it. Your agent loads a demo personality with all 16 skills and live Oracle data. No wallet, no API key, no workspace download needed.
+That's it. Your agent loads a demo personality with all 26 skills and live Oracle data. No wallet, no API key, no workspace download needed.
 
 For enhanced on-chain data (portfolio checks, whale tracking), set an optional Etherscan API key:
 
@@ -152,19 +152,21 @@ Your agent gets a unique personality derived from your NFT's visual traits — B
 |-----------|-------------|
 | `UNDESIRABLE_MARKET_INTELLIGENCE` | Runs passively on every message. When the conversation touches TCG card topics, it auto-enriches the agent's context with last published prices from the Oracle API. The agent becomes market-aware without anyone explicitly asking. |
 
-### Actions (9)
+### Actions (11)
 
 | Action | What It Does |
 |--------|-------------|
 | `UNDESIRABLE_MARKET_ANALYSIS` | Personality-driven market analysis with conviction scoring and risk guardrails |
 | `UNDESIRABLE_BUSINESS_PILOT` | AI business automation — phone answering, SMS, invoicing, scheduling |
 | `UNDESIRABLE_MEME_MACHINE` | Content creation — meme concepts, brand voice, content calendars |
-| `UNDESIRABLE_LOAD_SKILL` | Routes user messages to the best-matching skill from the 16 available |
+| `UNDESIRABLE_LOAD_SKILL` | Runs the skill you name, or the one that fits your message |
 | `UNDESIRABLE_WHALE_TRACKER` | Whale wallet movement analysis via live Etherscan data |
 | `UNDESIRABLE_ENTRY_SIGNAL` | Entry evaluation — GO / WAIT / NO-GO with the live DeFiLlama price of the coin you name (24 known) |
 | `UNDESIRABLE_PORTFOLIO_CHECK` | Portfolio health via on-chain Etherscan balance data |
 | `UNDESIRABLE_EXIT_STRATEGY` | Exit planning — TP1/TP2/TP3 levels using the live price of the coin you name |
 | `UNDESIRABLE_RISK_ASSESSMENT` | Risk rating 1–10 using live DeFiLlama protocol TVL data |
+| `UNDESIRABLE_SOUL_RATING` | A soul's graded prediction record — letter rating, hit rate against the baseline, recent graded calls |
+| `UNDESIRABLE_SOUL_LEADERBOARD` | The rated souls, ranked by skill |
 
 ### Skills (26)
 
@@ -205,7 +207,7 @@ All 26 skills are available to every user — demo and NFT holder alike. Financi
 | Live Oracle data | ✓ | ✓ |
 | Live DeFiLlama + Etherscan data | ✓ | ✓ |
 | Market intelligence evaluator | ✓ | ✓ |
-| All 9 actions | ✓ | ✓ |
+| All 11 actions | ✓ | ✓ |
 | **Unique personality** | — | ✓ |
 | **Persistent memory** | — | ✓ |
 | **Predictions ledger** | — | ✓ |

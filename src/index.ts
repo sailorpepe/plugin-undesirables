@@ -5,12 +5,12 @@
  * Each of 4,444 NFTs generates a unique AI personality from its visual traits.
  *
  * Access Model:
- * - NFT Holders: Full soul workspace (unique personality, 16 skills, memory)
- * - Non-Holders: Demo soul (community personality, 5 basic skills)
+ * - NFT Holders: Full soul workspace (unique personality, its own skills, memory)
+ * - Non-Holders: Demo soul (community personality, 26 skills)
  * - All Users: Live TCG Oracle data via free search endpoint
  *
  * Features:
- * - 10 actions + 16 live-data skills (DeFiLlama, Etherscan, Oracle API)
+ * - 11 actions + 26 skills, 9 of them with live data (DeFiLlama, Etherscan)
  * - Live Oracle provider (455K+ products; Japanese two-sided board + sports board live, USD panel frozen 2026-09-07)
  * - Demo soul for non-holders (drives mint conversion)
  * - Market analysis with personality-driven perspective
@@ -44,6 +44,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "js-yaml";
 import { validateUndesirableConfig } from "./environment.js";
+import { pickSkill } from "./pick-skill.js";
 import { MemeTrendService } from "./services.js";
 
 // ============================================================
@@ -53,7 +54,7 @@ import { MemeTrendService } from "./services.js";
 const ORACLE_BASE_URL = "https://oracle.the-undesirables.com";
 const ORACLE_SEARCH_ENDPOINT = `${ORACLE_BASE_URL}/api/v1/search`;
 const SCATTER_MINT_URL = "https://scatter.art/the-undesirables";
-const PLUGIN_VERSION = "2.8.0";
+const PLUGIN_VERSION = "2.8.1";
 const COLLECTION_TOTAL = 4444;
 const MINTED_COUNT = 273;
 
@@ -249,6 +250,12 @@ async function loadWorkspace(workspacePath: string): Promise<SoulWorkspace> {
 
 function getWorkspace(runtime: IAgentRuntime): SoulWorkspace | null {
   return workspaces.get(runtime.agentId) || null;
+}
+
+// What the model filled in for an action. ElizaOS 2 hands it over under
+// `parameters`; it used to stand on the options themselves.
+function filledIn(options?: Record<string, unknown>): Record<string, unknown> {
+  return { ...options, ...(options?.parameters as Record<string, unknown> | undefined) };
 }
 
 // ============================================================
@@ -529,7 +536,7 @@ const memeMachineAction: Action = {
 const loadSkillAction: Action = {
   name: "UNDESIRABLE_LOAD_SKILL",
   description:
-    "Load and execute any of the 24 skills from the Undesirable soul workspace — market analysis, content creation, portfolio check, entry signals, exit strategy, whale tracking, snipe evaluation, and more.",
+    "Load and execute any skill of the Undesirable soul workspace, by its name or by what it is for — market analysis, content creation, portfolio check, entry signals, exit strategy, whale tracking, snipe evaluation, and more.",
   similes: [
     "USE_SKILL",
     "RUN_SKILL",
@@ -568,7 +575,7 @@ const loadSkillAction: Action = {
     runtime: IAgentRuntime,
     message: Memory,
     _state?: State,
-    _options?: Record<string, unknown>,
+    options?: Record<string, unknown>,
     callback?: HandlerCallback
   ): Promise<ActionResult | undefined> => {
     const workspace = getWorkspace(runtime);
@@ -578,47 +585,20 @@ const loadSkillAction: Action = {
     }
 
     const text = message.content.text?.toLowerCase() || "";
-    let matchedSkill = "";
-    let matchedName = "";
+    const skills = Object.keys(workspace.skills).filter((k) => k !== "_index" && workspace.skills[k]);
+    const matchedName = pickSkill(text, skills, filledIn(options).skill_name);
 
-    // 15 skills mapped with trigger words (all have matching .md files or first-class actions)
-    const skillMatches: Record<string, string[]> = {
-      check_portfolio: ["portfolio", "balance", "holdings", "how am i doing"],
-      content_creation: ["tweet", "write", "promote", "content", "thread"],
-      conviction_score: ["conviction", "confidence", "how sure"],
-      image_generation: ["image", "picture", "generate art"],
-      music_generation: ["music", "song", "beat", "audio"],
-      prediction_log: ["predict", "forecast", "call"],
-      video_production: ["video", "promo", "cinematic", "render video", "edit video"],
-      farm_yield: ["farm", "yield farming", "liquidity", "lp", "best yield"],
-      compound_strategy: ["compound", "auto-compound", "compounding", "apy", "harvest"],
-      risk_assessment: ["risk", "downside", "worst case", "is this safe"],
-      whale_tracker: ["whale", "smart money", "whale watch", "what are whales buying"],
-      entry_signal: ["entry", "should i buy", "good time to buy", "buy signal"],
-      exit_strategy: ["exit", "sell", "take profit", "stop loss", "when should i sell"],
-      rebalance_check: ["rebalance", "allocation", "portfolio drift"],
-      market_analysis: ["market", "analysis", "market cap", "trending"],
-    };
-
-    for (const [skillName, triggers] of Object.entries(skillMatches)) {
-      if (triggers.some((t) => text.includes(t)) && workspace.skills[skillName]) {
-        matchedSkill = workspace.skills[skillName];
-        matchedName = skillName;
-        break;
-      }
-    }
-
-    if (!matchedSkill) {
-      const available = Object.keys(workspace.skills)
-        .filter((k) => k !== "_index")
-        .join(", ");
+    if (!matchedName) {
       if (callback) {
         await callback({
-          text: `Available skills: ${available}. Tell me what you need and I'll load the right one.`,
+          text: skills.length
+            ? `Available skills: ${skills.join(", ")}. Tell me what you need and I'll load the right one.`
+            : "This soul has no skills loaded.",
         });
       }
-      return { success: true, text: `Listed ${available.split(", ").length} available skills` };
+      return { success: true, text: `Listed ${skills.length} available skills` };
     }
+    const matchedSkill = workspace.skills[matchedName];
 
     // Inject live data from DeFiLlama/Etherscan if available
     const liveData = await fetchSkillData(matchedName, text);
@@ -1380,7 +1360,7 @@ const oracleProvider: Provider = {
  *
  * Access model:
  * - If UNDESIRABLES_WORKSPACE is set → loads the holder's full soul (verified owner)
- * - If not set → loads the demo soul (community personality, 5 skills)
+ * - If not set → loads the demo soul (community personality, 26 skills)
  */
 const soulProvider: Provider = {
   name: "undesirables-soul",
@@ -1644,7 +1624,7 @@ const soulRatingAction: Action = {
   ): Promise<ActionResult | undefined> => {
     const workspace = getWorkspace(runtime);
     const fromMsg = message.content.text?.match(/\b(?:soul|token)\s*#?\s*(\d{1,4})\b/i)?.[1];
-    const tokenId = Number(options?.token_id ?? fromMsg ?? workspace?.meta?.token_id);
+    const tokenId = Number(filledIn(options).token_id ?? fromMsg ?? workspace?.meta?.token_id);
     if (!Number.isInteger(tokenId) || tokenId < 1 || tokenId > COLLECTION_TOTAL) {
       const text = "No token id — pass token_id (1-4444) or load a soul workspace first.";
       if (callback) await callback({ text });
@@ -1727,7 +1707,7 @@ const undesirablePlugin: Plugin = {
     "Pioneers 'Personality-as-Code' via verifiable soul workspaces. " +
     "Live TCG Oracle data (455K+ products, Japanese two-sided board + sports movers daily), " +
     "passive market intelligence evaluator, personality-driven analysis, " +
-    "and 24 skill matchers. Zero config required — demo soul included.",
+    "and 26 skills. Zero config required — demo soul included.",
   init: async (config: Record<string, string>, runtime: IAgentRuntime) => {
     const validation = validateUndesirableConfig(runtime);
     if (!validation.valid) {

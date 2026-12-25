@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
+import { pickSkill } from "./pick-skill";
 
 // Mock fs module before importing the plugin
 vi.mock("fs", async () => {
@@ -331,6 +332,94 @@ describe("plugin-undesirables", () => {
       })();
       expect(prompt).toContain("2026-09-07");
       expect(prompt).not.toMatch(/live market data/i);
+    });
+  });
+
+  describe("Picking the skill he asked for", () => {
+    const DEMO_SKILLS = (
+      "market_analysis meme_machine check_portfolio entry_signal risk_assessment content_creation " +
+      "conviction_score image_generation music_generation prediction_log video_production farm_yield " +
+      "compound_strategy snipe_launch memecoin_scanner ape_checklist whale_tracker copy_trade " +
+      "position_sizing volatility_scan liquidation_watch mev_detect exit_strategy diversify_check " +
+      "sector_rotation rebalance_check"
+    ).split(" ");
+
+    // Which skill the model is told to run, or the answer when none fits
+    const picked = async (text: string, options: Record<string, unknown> = {}, folder?: string) => {
+      const plugin = (await import("./index.js")).default as any;
+      const realFetch = globalThis.fetch;
+      globalThis.fetch = (async () => ({ ok: false, status: 500, json: async () => undefined })) as any;
+      let prompt = "", said = "";
+      const runtime = { agentId: `agent-${Math.random()}`, getSetting: (k: string) => (k === "UNDESIRABLES_WORKSPACE" ? folder : undefined), generateText: async (p: string) => ((prompt = p), "ok") };
+      try {
+        await plugin.providers.find((p: any) => p.name === "undesirables-soul").get(runtime, { content: { text } }, {});
+        const result = await plugin.actions.find((a: any) => a.name === "UNDESIRABLE_LOAD_SKILL")
+          .handler(runtime, { content: { text } }, undefined, options, async (r: any) => { said = r.text; });
+        return { skill: /Execute the (.+?) skill/.exec(prompt)?.[1] ?? null, said, result };
+      } finally { globalThis.fetch = realFetch; }
+    };
+
+    it.each([
+      ["Can you help me decide when to sell my ETH?", "exit_strategy"],
+      ["Historically, what do markets do in January?", "market_analysis"],
+      ["What alpha do you have on whales?", "whale_tracker"],
+      ["Rebalance my portfolio please", "rebalance_check"],
+      ["Check my portfolio", "check_portfolio"],
+      ["Should I ape into this token?", "ape_checklist"],
+      ["What are whales buying right now?", "whale_tracker"],
+      ["Is this coin too risky for me?", "risk_assessment"],
+      ["Where is the best yield on USDC?", "farm_yield"],
+      ["Is this LP worth it?", "farm_yield"],
+      ["What APY can I get if I keep compounding?", "compound_strategy"],
+      ["Write a tweet about my frog", "content_creation"],
+      ["Make me a song about frogs", "music_generation"],
+      ["Can this coin beat the market?", "market_analysis"],
+      ["Run the position sizing skill", "position_sizing"],
+      ["Load sector_rotation", "sector_rotation"],
+      ["Do the liquidation watch for my portfolio", "liquidation_watch"],
+      ["How sure are you about this call?", "conviction_score"],
+      ["Is it a good time to buy BTC?", "entry_signal"],
+      ["I feel tired, any therapy tips?", ""],
+      ["Hello there", ""],
+      ["My dog is called Rex", ""],
+    ])("%s -> %s", (text, skill) => {
+      expect(pickSkill(text, DEMO_SKILLS)).toBe(skill);
+    });
+
+    it("a skill the soul does not have is not picked", () => {
+      expect(pickSkill("Can you help me decide when to sell?", ["farm_yield"])).toBe("");
+    });
+
+    it("the action runs the skill that was picked", async () => {
+      expect((await picked("Should I ape into this token?")).skill).toBe("ape checklist");
+      expect((await picked("Load sector_rotation")).skill).toBe("sector rotation");
+    });
+
+    it("nothing fits, so the action lists what there is", async () => {
+      const r = await picked("I feel tired, any therapy tips?");
+      expect(r.skill).toBeNull();
+      expect(DEMO_SKILLS.every((s) => r.said.includes(s))).toBe(true);
+      expect((r.result as any).text).toBe("Listed 26 available skills");
+    });
+
+    it("the skill the model names is the one that runs, wherever ElizaOS puts it", async () => {
+      expect((await picked("Do your thing", { parameters: { skill_name: "mev_detect" } })).skill).toBe("mev detect");
+      expect((await picked("Do your thing", { skill_name: "Position Sizing" })).skill).toBe("position sizing");
+      expect((await picked("Write a tweet", { parameters: { skill_name: "no_such_skill" } })).skill).toBe("content creation");
+    });
+
+    it("a soul without skills says so and counts none", async () => {
+      vi.mocked(fs.existsSync).mockImplementation((p) => String(p).endsWith("/an/empty/soul"));
+      const r = await picked("Check my portfolio", {}, "/an/empty/soul");
+      expect(r.skill).toBeNull();
+      expect(r.said).toBe("This soul has no skills loaded.");
+      expect((r.result as any).text).toBe("Listed 0 available skills");
+    });
+
+    it("no text of ours counts the skills wrong", async () => {
+      const plugin = (await import("./index.js")).default as any;
+      const text = JSON.stringify([plugin.description, plugin.actions.map((a: any) => a.description)]);
+      expect(text).not.toMatch(/\b24\b/);
     });
   });
 });

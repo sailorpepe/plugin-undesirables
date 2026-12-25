@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.8.1 — 2026-12-25
+
+The right skill.
+
+- A word picks a skill only when it stands alone. "Can you help me decide when to sell?" ran the yield farming
+  skill, because "help" contains "lp". It runs the exit strategy now.
+- Every skill of a soul can be asked for by its name. Eleven of the demo soul's 26 could not be reached.
+- The skill or token the model fills in is used, also where ElizaOS 2 puts it (`options.parameters`).
+- A soul without skills is no longer said to have one, and the counts are right: 26 skills, 9 of them with live
+  data, and 11 actions.
+
 ## 2.8.0 — 2026-12-23
 
 No made-up signals.
