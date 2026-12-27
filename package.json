@@ -1,6 +1,6 @@
 {
   "name": "plugin-undesirables",
-  "version": "2.8.1",
+  "version": "2.8.2",
   "description": "ElizaOS plugin — Personality-as-Code for AI agents. 26 skills, 9 with live data from DeFiLlama + Etherscan, plus the Oracle API (456K+ TCG products; USD prices frozen 2026-09-07). 11 actions, zero-config demo soul. NFT holders get unique Big Five psychology profiles with persistent memory. Not financial advice.",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -108,10 +108,10 @@
     }
   },
   "peerDependencies": {
-    "@elizaos/core": "2.0.3-beta.7"
+    "@elizaos/core": ">=2.0.3-beta.7 <4"
   },
   "devDependencies": {
-    "@elizaos/core": "2.0.3-beta.7",
+    "@elizaos/core": "2.0.5",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^25.6.0",
     "js-yaml": "^4.1.0",

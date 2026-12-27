@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.2 — 2026-12-27
+
+Installs with the current ElizaOS.
+
+- Works with ElizaOS 2 from 2.0.3-beta.7 on, and allows the coming 3.x. It used to ask for exactly 2.0.3-beta.7, so
+  `npm install` failed next to the current 2.0.5.
+- Builds against ElizaOS 2.0.5, where an action must always return a result.
+
 ## 2.8.1 — 2026-12-25
 
 The right skill.

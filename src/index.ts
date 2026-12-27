@@ -54,7 +54,7 @@ import { MemeTrendService } from "./services.js";
 const ORACLE_BASE_URL = "https://oracle.the-undesirables.com";
 const ORACLE_SEARCH_ENDPOINT = `${ORACLE_BASE_URL}/api/v1/search`;
 const SCATTER_MINT_URL = "https://scatter.art/the-undesirables";
-const PLUGIN_VERSION = "2.8.1";
+const PLUGIN_VERSION = "2.8.2";
 const COLLECTION_TOTAL = 4444;
 const MINTED_COUNT = 273;
 
@@ -378,7 +378,7 @@ const marketAnalysisAction: Action = {
     _state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     if (!workspace) {
       if (callback) await callback({ text: "No soul workspace loaded. Set UNDESIRABLES_WORKSPACE in your character.json settings." });
@@ -446,7 +446,7 @@ const businessPilotAction: Action = {
     _state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     if (!workspace) {
       if (callback) await callback({ text: "No soul workspace loaded." });
@@ -514,7 +514,7 @@ const memeMachineAction: Action = {
     _state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     if (!workspace) {
       if (callback) await callback({ text: "No soul workspace loaded." });
@@ -577,7 +577,7 @@ const loadSkillAction: Action = {
     _state?: State,
     options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     if (!workspace) {
       if (callback) await callback({ text: "No soul workspace loaded." });
@@ -665,7 +665,7 @@ const whaleTrackerAction: Action = {
     _state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     if (!workspace) {
       if (callback) await callback({ text: "No soul workspace loaded." });
@@ -717,7 +717,7 @@ const entrySignalAction: Action = {
     _state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     if (!workspace) {
       if (callback) await callback({ text: "No soul workspace loaded." });
@@ -769,7 +769,7 @@ const portfolioCheckAction: Action = {
     _state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     if (!workspace) {
       if (callback) await callback({ text: "No soul workspace loaded." });
@@ -827,7 +827,7 @@ const exitStrategyAction: Action = {
     _state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     if (!workspace) {
       if (callback) await callback({ text: "No soul workspace loaded." });
@@ -879,7 +879,7 @@ const riskAssessmentAction: Action = {
     _state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     if (!workspace) {
       if (callback) await callback({ text: "No soul workspace loaded." });
@@ -1621,7 +1621,7 @@ const soulRatingAction: Action = {
     _state?: State,
     options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     const workspace = getWorkspace(runtime);
     const fromMsg = message.content.text?.match(/\b(?:soul|token)\s*#?\s*(\d{1,4})\b/i)?.[1];
     const tokenId = Number(filledIn(options).token_id ?? fromMsg ?? workspace?.meta?.token_id);
@@ -1677,7 +1677,7 @@ const soulLeaderboardAction: Action = {
     _state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ): Promise<ActionResult | undefined> => {
+  ): Promise<ActionResult> => {
     try {
       const d = await oracleFetch(SOUL_RATING_ENDPOINT);
       const rated = (d?.rated as Array<Record<string, unknown>> || []);
