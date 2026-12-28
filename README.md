@@ -15,7 +15,7 @@ Paste into any MCP client (Claude, Cursor, ChatGPT) — free card search & forec
 [![npm downloads](https://img.shields.io/npm/dw/plugin-undesirables.svg)](https://www.npmjs.org/package/plugin-undesirables)
 [![License: BUSL-1.1](https://img.shields.io/badge/License-BUSL--1.1-blue.svg)](LICENSE)
 [![ElizaOS](https://img.shields.io/badge/ElizaOS-v2_Compatible-purple.svg)](https://elizaos.ai)
-[![MCP Server](https://img.shields.io/badge/MCP_Server-35+_Tools-green.svg)](https://pypi.org/project/undesirables-mcp-server/)
+[![MCP Server](https://img.shields.io/badge/MCP_Server-25_Tools-green.svg)](https://pypi.org/project/undesirables-mcp-server/)
 [![x402](https://img.shields.io/badge/x402-Oracle_API-orange.svg)](https://oracle.the-undesirables.com)
 
 > Personality-as-Code for ElizaOS agents. Live market data from 456K+ indexed products. Zero config required.
@@ -79,15 +79,15 @@ The Undesirables ecosystem has three tiers. The plugin is the free entry point.
 │  Japanese dealer board, graded-slab census               │
 ├──────────────────────────────────────────────────────────┤
 │  MCP SERVER (pip install undesirables-mcp-server)        │
-│  Local — runs on your machine, 35+ tools                 │
+│  25 tools, no keys needed                                │
 │                                                          │
-│  Full tool suite for Claude, Cursor, or any MCP client.  │
-│  All processing happens locally. Nothing leaves your     │
-│  machine unless you configure external API access.       │
+│  For Claude, Cursor, or any MCP client.                  │
+│  Runs on your machine and asks the Oracle API above      │
+│  for its answers.                                        │
 └─────────────────────────────────────────────────────────┘
 ```
 
-The plugin provides free personality and data. The Oracle API provides forecasts and on-chain proofs, also free right now. The MCP server provides local tool access. Each tier works independently.
+The plugin provides free personality and data. The Oracle API provides forecasts and on-chain proofs, also free right now. The MCP server gives any MCP client 25 tools, no keys needed. You can use each one on its own.
 
 ---
 
@@ -270,14 +270,10 @@ Workspaces are keyed by `runtime.agentId`. Multiple Undesirable agents can run i
 
 ### Plugins & SDKs
 - **[plugin-undesirables](https://www.npmjs.com/package/plugin-undesirables)** — ElizaOS personality + market data (this package)
-- **[undesirables-mcp-server](https://pypi.org/project/undesirables-mcp-server/)** — 35+ tool MCP server ([Glama](https://glama.ai/mcp/servers/sailorpepe/undesirables-mcp-server) · [Official MCP Registry](https://registry.modelcontextprotocol.io))
-- **[tcg-oracle-tools](https://pypi.org/project/tcg-oracle-tools/)** — Python SDK for the Oracle API
+- **[undesirables-mcp-server](https://pypi.org/project/undesirables-mcp-server/)** — 25-tool MCP server ([Glama](https://glama.ai/mcp/servers/sailorpepe/undesirables-mcp-server) · [Official MCP Registry](https://registry.modelcontextprotocol.io))
 
 ### APIs
 - **[Oracle API](https://oracle.the-undesirables.com)** — prices, forecasts and proofs, free right now ([Swagger Docs](https://oracle.the-undesirables.com/docs))
-
-### Data & Research
-- **[Dev.to Tutorial](https://dev.to/sailor_pepe_7920f552c5b9a/build-an-autonomous-pokemon-card-trading-agent-with-ai-grading-monte-carlo-pricing-2b86)** — Build guide
 
 ### Collection
 - **[The Undesirables](https://the-undesirables.com)** — 4,444 AI agents on Ethereum
